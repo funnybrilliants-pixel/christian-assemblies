@@ -137,6 +137,7 @@ const platformCount=(source,tenantId)=>{
 }
 db.exec(`CREATE TABLE IF NOT EXISTS sermon_bookmarks (id TEXT PRIMARY KEY, tenant_id TEXT NOT NULL, user_id TEXT NOT NULL, sermon_id TEXT NOT NULL, created_at TEXT NOT NULL, UNIQUE(user_id,sermon_id)); CREATE TABLE IF NOT EXISTS sermon_notes (id TEXT PRIMARY KEY, tenant_id TEXT NOT NULL, user_id TEXT NOT NULL, sermon_id TEXT NOT NULL, note TEXT NOT NULL, updated_at TEXT NOT NULL, UNIQUE(user_id,sermon_id));`)
 db.exec(`CREATE TABLE IF NOT EXISTS activity_categories (id TEXT PRIMARY KEY,tenant_id TEXT NOT NULL,name TEXT NOT NULL,created_at TEXT NOT NULL,UNIQUE(tenant_id,name)); CREATE TABLE IF NOT EXISTS activity_submissions (id TEXT PRIMARY KEY,tenant_id TEXT NOT NULL,activity_id TEXT NOT NULL,user_id TEXT NOT NULL,answers TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'Pending',share_public INTEGER NOT NULL DEFAULT 1,points INTEGER NOT NULL DEFAULT 0,review_note TEXT NOT NULL DEFAULT '',submitted_at TEXT NOT NULL,reviewed_at TEXT,UNIQUE(activity_id,user_id));`)
+db.exec('CREATE TABLE IF NOT EXISTS nextgen_story_completions (tenant_id TEXT NOT NULL,activity_id TEXT NOT NULL,user_id TEXT NOT NULL,completed_at TEXT NOT NULL,PRIMARY KEY(tenant_id,activity_id,user_id))')
 
 const slugify=name=>name.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 const findChurch=slug=>db.prepare('SELECT id,name,homepage FROM tenants').all().find(t=>slugify(t.name)===String(slug).toLowerCase());
@@ -289,6 +290,26 @@ app.get('/api/nextgen/children',auth,(req,res)=>{
  }))
  res.json({children})
 })
+app.get('/api/nextgen/progress',auth,(req,res)=>{
+ if(req.user.role!=='Church Member')return res.status(403).json({error:'Only church members can view story progress.'})
+ const group=req.query.group
+ if(!['Children','Youth'].includes(group))return res.status(400).json({error:'Choose Kids or Youth.'})
+ const member=nextGenMember(req.user)
+ if(!member)return res.json({completed_activity_ids:[]})
+ const completed=db.prepare(`SELECT sc.activity_id FROM nextgen_story_completions sc JOIN activities a ON a.id=sc.activity_id AND a.tenant_id=sc.tenant_id JOIN children c ON c.tenant_id=sc.tenant_id AND json_extract(c.payload,'$.student_member_id')=? AND json_extract(c.payload,'$.group_type')=? WHERE sc.tenant_id=? AND sc.user_id=? AND json_extract(a.payload,'$.nextgen_group')=? AND a.status='Published'`).all(member.id,group,req.user.tenant_id,req.user.id,group)
+ res.json({completed_activity_ids:completed.map(row=>row.activity_id)})
+})
+app.post('/api/nextgen/activities/:id/complete',auth,(req,res)=>{
+ if(req.user.role!=='Church Member')return res.status(403).json({error:'Only child member accounts can complete a story.'})
+ const activity=db.prepare("SELECT payload FROM activities WHERE id=? AND tenant_id=? AND status='Published'").get(req.params.id,req.user.tenant_id)
+ if(!activity)return res.status(404).json({error:'Story is not available.'})
+ const payload=JSON.parse(activity.payload),member=nextGenMember(req.user)
+ if(!['Children','Youth'].includes(payload.nextgen_group)||!Array.isArray(payload.story_points)||payload.story_points.length!==10)return res.status(400).json({error:'This activity does not have a complete 10-panel story.'})
+ const assigned=member&&db.prepare("SELECT id FROM children WHERE tenant_id=? AND json_extract(payload,'$.student_member_id')=? AND json_extract(payload,'$.group_type')=?").get(req.user.tenant_id,member.id,payload.nextgen_group)
+ if(!assigned)return res.status(403).json({error:'Only the assigned child can complete this story.'})
+ db.prepare('INSERT OR IGNORE INTO nextgen_story_completions VALUES (?,?,?,?)').run(req.user.tenant_id,req.params.id,req.user.id,now())
+ res.json({ok:true})
+})
 app.get('/api/nextgen/submissions',auth,(req,res)=>{
  if(req.user.role!=='Church Member')return res.status(403).json({error:'Only church members can view assigned submissions.'})
  const group=req.query.group
@@ -336,6 +357,7 @@ app.post('/api/activities/:id/submissions',auth,(req,res)=>{
   const member=nextGenMember(req.user)
   const assigned=member&&db.prepare("SELECT id FROM children WHERE tenant_id=? AND json_extract(payload,'$.student_member_id')=? AND json_extract(payload,'$.group_type')=?").get(req.user.tenant_id,member.id,payload.nextgen_group)
   if(!assigned)return res.status(403).json({error:'Only the assigned child can submit this story activity.'})
+  if(!db.prepare('SELECT 1 FROM nextgen_story_completions WHERE tenant_id=? AND activity_id=? AND user_id=?').get(req.user.tenant_id,req.params.id,req.user.id))return res.status(403).json({error:'Complete the story before submitting its activity.'})
  }
  for(const question of questions)if(question.required&&!String(answers[question.id]||'').trim())return res.status(400).json({error:`Please answer “${question.question}”.`})
  const old=db.prepare('SELECT id,status FROM activity_submissions WHERE tenant_id=? AND activity_id=? AND user_id=?').get(req.user.tenant_id,req.params.id,req.user.id)

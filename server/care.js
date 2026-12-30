@@ -32,7 +32,7 @@ export function registerCare(app, { db, auth, activityAdmin, audit, now }) {
   }
 
   const roomFor = req => db.prepare('SELECT * FROM care_rooms WHERE id=? AND tenant_id=?').get(req.params.id,req.user.tenant_id)
-  const isLeader = (room,user) => activityAdmin(user) || !!db.prepare('SELECT 1 FROM care_facilitators f JOIN users u ON u.id=f.user_id WHERE f.room_id=? AND f.user_id=? AND u.tenant_id=?').get(room.id,user.id,room.tenant_id)
+  const isLeader = (room,user) => !!db.prepare('SELECT 1 FROM care_facilitators f JOIN users u ON u.id=f.user_id WHERE f.room_id=? AND f.user_id=? AND u.tenant_id=?').get(room.id,user.id,room.tenant_id)
   const participant = (room,user) => db.prepare('SELECT alias,status FROM care_participants WHERE room_id=? AND user_id=?').get(room.id,user.id)
   const ensureAlias = (room,user,status='Active') => {
     const p=participant(room,user)
@@ -61,7 +61,7 @@ export function registerCare(app, { db, auth, activityAdmin, audit, now }) {
   }
   const validGroup = (body,tenant) => {
     if(!body||typeof body.title!=='string'||!body.title.trim()||body.title.length>120||typeof body.topic!=='string'||!body.topic.trim()||body.topic.length>80||typeof body.description!=='string'||body.description.length>2000||typeof body.schedule!=='string'||body.schedule.length>300||!['Active','Paused'].includes(body.status))return false
-    if(!Array.isArray(body.leaderIds)||body.leaderIds.length>2||new Set(body.leaderIds).size!==body.leaderIds.length)return false
+    if(!Array.isArray(body.leaderIds)||body.leaderIds.length<1||body.leaderIds.length>2||new Set(body.leaderIds).size!==body.leaderIds.length)return false
     return body.leaderIds.every(id=>typeof id==='string'&&db.prepare("SELECT id FROM users WHERE id=? AND tenant_id=? AND role='Church Member'").get(id,tenant))
   }
   const roomView = (room,user) => {

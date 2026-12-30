@@ -38,6 +38,9 @@ test('visitor: public church, signup, invalid church and ambiguous root',async()
  assert.equal((await ok('/public/church/grace-hope-church')).church.name,'Grace & Hope Church')
  await ok('/auth/visitor-register',{method:'POST',body:{name:'Visitor',email:'visitor@example.test',churchSlug:'grace-hope-church'}})
  let visitors=await ok('/records/visitors',{token:owner.token});assert.equal(visitors.records.length,1)
+ const visitorDb=new DatabaseSync(path.join(data,'church-os.sqlite'))
+ assert.equal(visitorDb.prepare("SELECT COUNT(*) AS n FROM users WHERE email='visitor@example.test'").get().n,0)
+ visitorDb.close()
  assert.equal((await request('/auth/visitor-register',{method:'POST',body:{name:'Wrong',email:'v@example.test',churchSlug:'missing'}})).status,404)
  assert.equal((await request('/auth/visitor-register',{method:'POST',body:{name:'Wrong',email:'v@example.test'}})).status,400)
  other=await ok('/auth/register',{method:'POST',body:{church:'Other Church',name:'Other',email:'other@example.test',password}})
@@ -160,6 +163,14 @@ test('kids and youth: family visibility, assigned teacher replies and 10-panel s
   story_points:Array.from({length:10},(_,i)=>`Story panel ${i+1}`),
   questions:[{id:'response',question:'What did you learn?',required:true}]
  }})).record
+ assert.equal((await request(`/activities/${story.id}/submissions`,{token:kidOne.token,method:'POST',body:{answers:{response:'I learned to be brave.'}}})).status,403)
+ assert.equal((await request(`/nextgen/activities/${story.id}/complete`,{token:parentOne.token,method:'POST',body:{}})).status,403)
+ assert.deepEqual((await ok('/nextgen/progress?group=Children',{token:kidOne.token})).completed_activity_ids,[])
+ assert.deepEqual((await ok('/nextgen/progress?group=Children',{token:parentOne.token})).completed_activity_ids,[])
+ assert.equal((await request(`/nextgen/activities/${story.id}/complete`,{token:otherKid.token,method:'POST',body:{}})).status,403)
+ await ok(`/nextgen/activities/${story.id}/complete`,{token:kidOne.token,method:'POST',body:{}})
+ await ok(`/nextgen/activities/${story.id}/complete`,{token:kidOne.token,method:'POST',body:{}})
+ assert.deepEqual((await ok('/nextgen/progress?group=Children',{token:kidOne.token})).completed_activity_ids,[story.id])
  const submission=(await ok(`/activities/${story.id}/submissions`,{token:kidOne.token,method:'POST',body:{answers:{response:'I learned to be brave.'}}})).submission
  const parentView=await ok('/nextgen/submissions?group=Children',{token:parentOne.token})
  assert.equal(parentView.submissions.length,1)
@@ -218,6 +229,7 @@ test('care: admin setup, two facilitators and metadata isolation',async()=>{
  assert.equal((await request('/records/care_groups',{token:member.token})).status,404)
  assert.equal((await request(`/care/${care}/messages`,{token:member.token,method:'POST',body:{message:'legacy'}})).status,404)
  assert.equal((await request(`/care/groups/${care}/messages`,{token:owner.token})).status,403)
+ assert.equal((await request(`/care/groups/${care}/messages`,{token:owner.token,method:'POST',body:{message:'Not assigned',clientId:randomUUID()}})).status,403)
  assert.equal((await request(`/care/groups/${care}/messages`,{token:other.token})).status,404)
 })
 test('care: consent, pseudonymous join approval and private chat',async()=>{

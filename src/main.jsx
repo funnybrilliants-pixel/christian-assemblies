@@ -3332,7 +3332,6 @@ function ChildrenYouthView({ initialGroup, admin, onToast, onError }) {
     setShowForm(true)
   }
 
-  const [openStoryId, setOpenStoryId] = useState(null)
   const list = records.filter((r) => (r.group_type || 'Children') === dashTab)
   const tabStories = stories.filter((s) => s.nextgen_group === dashTab)
   const studentAccounts = assignmentOptions.members.filter(member => ['Kid', 'Young Person'].includes(member.category))
@@ -3506,6 +3505,8 @@ function NextGenView({ group, onToast, onError }) {
   const [activities, setActivities] = useState([])
   const [children, setChildren] = useState([])
   const [submissions, setSubmissions] = useState([])
+  const [completedActivityIds, setCompletedActivityIds] = useState([])
+  const [openStoryId, setOpenStoryId] = useState(null)
   const [storyPosition, setStoryPosition] = useState({})
   const [answers, setAnswers] = useState({})
   const [replies, setReplies] = useState({})
@@ -3514,14 +3515,16 @@ function NextGenView({ group, onToast, onError }) {
 
   const load = async () => {
     try {
-      const [activityData, childData, submissionData] = await Promise.all([
+      const [activityData, childData, submissionData, progressData] = await Promise.all([
         api('/records/activities'),
         api(`/nextgen/children?group=${group}`),
-        api(`/nextgen/submissions?group=${group}`)
+        api(`/nextgen/submissions?group=${group}`),
+        api(`/nextgen/progress?group=${group}`)
       ])
       setActivities((activityData.records || []).filter(activity => activity.nextgen_group === group))
       setChildren(childData.children || [])
       setSubmissions(submissionData.submissions || [])
+      setCompletedActivityIds(progressData.completed_activity_ids || [])
     } catch (error) {
       onError(error.message)
     } finally {
@@ -3544,6 +3547,20 @@ function NextGenView({ group, onToast, onError }) {
       ...current,
       [activityId]: { ...(current[activityId] || {}), [questionId]: value }
     }))
+  }
+
+  const completeStory = async (activity) => {
+    setBusy(activity.id)
+    try {
+      await api(`/nextgen/activities/${activity.id}/complete`, { method: 'POST', body: JSON.stringify({}) })
+      setCompletedActivityIds(current => current.includes(activity.id) ? current : [...current, activity.id])
+      setStoryPosition(current => ({ ...current, [activity.id]: 10 }))
+      onToast('Story completed. Now do the activity.')
+    } catch (error) {
+      onError(error.message)
+    } finally {
+      setBusy('')
+    }
   }
 
   const submit = async (activity) => {
@@ -3609,11 +3626,11 @@ function NextGenView({ group, onToast, onError }) {
               {activities.map(activity => {
                 const points = Array.isArray(activity.story_points) ? activity.story_points : []
                 const position = storyPosition[activity.id] || 0
-                const storyComplete = !points.length || position >= points.length
                 const questions = activity.questions?.length
                   ? activity.questions
                   : [{ id: 'response', question: activity.activity_prompt || activity.description || 'What did you learn?', required: true }]
                 const submission = studentSubmissions.find(item => item.activity_id === activity.id && item.child_id === student.id)
+                const storyComplete = completedActivityIds.includes(activity.id)
                 const isOpen = openStoryId === activity.id
                 if (!isOpen) {
                   return (
@@ -3638,14 +3655,35 @@ function NextGenView({ group, onToast, onError }) {
                       </button>
                     </div>
                     <h2 style={{ margin: '6px 0 14px' }}>{activity.title}</h2>
-                    {points.length > 0 && (
-                      <ol style={{ margin: '0 0 16px', paddingLeft: 20, lineHeight: 1.7, color: 'var(--ink)' }}>
-                        {points.map((pt, idx) => (
-                          <li key={idx}>{pt}</li>
-                        ))}
-                      </ol>
+                    {points.length > 0 && !storyComplete && (
+                      <div style={{ padding: 18, borderRadius: 12, background: 'var(--surface-2)', marginBottom: 14 }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, marginBottom: 10 }}>
+                          <strong>Story panel {Math.min(position + 1, points.length)} of {points.length}</strong>
+                          <span style={{ color: 'var(--muted)' }}>{Math.round((Math.min(position + 1, points.length) / points.length) * 100)}%</span>
+                        </div>
+                        <p style={{ margin: '0 0 14px', color: 'var(--ink)' }}>{points[position]}</p>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10 }}>
+                          <button type="button" className="secondary-button" disabled={position === 0}
+                            onClick={() => setStoryPosition(current => ({ ...current, [activity.id]: Math.max(0, position - 1) }))}>
+                            Previous
+                          </button>
+                          {position === points.length - 1 ? (
+                            <button type="button" className="primary-button" disabled={busy === activity.id} onClick={() => completeStory(activity)}>
+                              {busy === activity.id ? 'Saving…' : 'Complete story'}
+                            </button>
+                          ) : (
+                            <button type="button" className="primary-button"
+                              onClick={() => setStoryPosition(current => ({ ...current, [activity.id]: position + 1 }))}>
+                              Next panel
+                            </button>
+                          )}
+                        </div>
+                      </div>
                     )}
-                    {(
+                    {storyComplete && points.length > 0 && (
+                      <p role="status" style={{ color: 'var(--success)', fontWeight: 600 }}>Story complete — now do the activity.</p>
+                    )}
+                    {storyComplete && (
                       submission ? (
                         <div style={{ padding: 14, borderRadius: 10, background: 'var(--surface-2)' }}>
                           <strong>Activity submitted · {submission.status}</strong>
