@@ -3291,8 +3291,8 @@ function ChildrenYouthView({ initialGroup, admin, onToast, onError }) {
         .split('\n')
         .map((s) => s.trim())
         .filter(Boolean)
-      if (points.length !== 10) {
-        onError('Add exactly 10 story panels before publishing.')
+      if (!points.length) {
+        onError('Add at least 1 story point before publishing.')
         return
       }
       await api('/records/activities', {
@@ -3377,7 +3377,7 @@ function ChildrenYouthView({ initialGroup, admin, onToast, onError }) {
             <input required placeholder="e.g. David and Goliath" value={storyTitle} onChange={(e) => setStoryTitle(e.target.value)} />
           </label>
           <label style={{ display: 'block', marginBottom: 10 }}>
-            Exactly 10 story panels (one per line)
+            Story points (up to 10, one per line)
             <textarea
               required
               rows={6}
