@@ -94,7 +94,7 @@ export function Auth({ adminPortal, platformPortal, initialVisitorMode, churchSl
       : ['Welcome back', `Sign in to your ${churchName || 'Christian Assemblies'} workspace.`, 'Sign in'],
     register: ['Create workspace', 'Set up Christian Assemblies for your church.', 'Create workspace'],
     visitor: ['Join as a visitor', churchName ? `Introduce yourself to the team at ${churchName}.` : 'Share your details with the church welcome team.', 'Join our fellowship'],
-    recovery: ['Forgot password?', 'Contact your church administrator to reset your password. Email recovery is unavailable.'],
+    recovery: ['Reset your password', 'Enter your church admin email to receive a 6-digit verification code.'],
     success: ['You’re on the list', `Thank you, ${v.name}. Your details have been shared with ${churchName || 'the church team'}.`]
   }[mode]
 
@@ -185,6 +185,48 @@ export function Auth({ adminPortal, platformPortal, initialVisitorMode, churchSl
             allowPhone ? 'Enter email or phone number' : 'Enter your email', allowPhone ? 'text' : 'email', signIn ? 'username' : 'email')}
           {(signIn || register) && field('password', 'Password', LockKeyhole, register ? 'At least 8 characters' : 'Enter your password',
             'password', register ? 'new-password' : 'current-password')}
+          {mode === 'recovery' && (
+            <>
+              {field('email', 'Admin email address', Mail, 'Enter your admin email', 'email', 'email')}
+              <button
+                type="button"
+                className="primary-button auth-submit"
+                disabled={busy}
+                onClick={async () => {
+                  setError('')
+                  setBusy(true)
+                  try {
+                    const r = await fetch('/api/auth/forgot-password', {
+                      method: 'POST',
+                      headers: { 'Content-Type': 'application/json' },
+                      body: JSON.stringify({ email: values.email })
+                    })
+                    const d = await r.json()
+                    if (!r.ok) throw Error(d.error || 'Could not send code')
+                    const enteredCode = window.prompt(`Verification code: ${d.code}\n\nEnter the 6-digit code to reset your password:`)
+                    if (!enteredCode) return
+                    const nextPass = window.prompt('Enter your new password (min 8 characters):')
+                    if (!nextPass) return
+                    const r2 = await fetch('/api/auth/reset-password', {
+                      method: 'POST',
+                      headers: { 'Content-Type': 'application/json' },
+                      body: JSON.stringify({ email: values.email, code: enteredCode, newPassword: nextPass })
+                    })
+                    const d2 = await r2.json()
+                    if (!r2.ok) throw Error(d2.error || 'Could not reset password')
+                    setNotice('Password updated! You can now sign in.')
+                    changeMode('signin')
+                  } catch (err) {
+                    setError(err.message)
+                  } finally {
+                    setBusy(false)
+                  }
+                }}
+              >
+                {busy ? 'Please wait…' : 'Send verification code →'}
+              </button>
+            </>
+          )}
           {error && <p className="inline-error" role="alert">{error}</p>}
           {action && (
             <button className="primary-button auth-submit" disabled={busy}>
