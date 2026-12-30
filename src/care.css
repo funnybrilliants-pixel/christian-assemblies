@@ -1,0 +1,44 @@
+.care-page { max-width: 1400px; margin: 0 auto; }
+.care-heading { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; flex-wrap:wrap; }
+.care-heading h1 { margin:10px 0; font-size:30px; }
+.care-heading h2 { margin:6px 0; }
+.care-heading p,.care-muted { color:var(--muted); }
+.care-notice { background:var(--accent-soft); border:1px solid var(--line); border-radius:14px; padding:20px; margin:20px 0 12px; line-height:1.65; font-size:13px; }
+.care-notice p:last-child { margin-bottom:0; }
+.care-guidelines { margin:12px 0; padding:14px 18px; border:1px solid var(--line); border-radius:10px; line-height:1.7; font-size:13px; background:var(--surface); }
+.care-guidelines summary,.care-moderation summary { cursor:pointer; font-weight:700; }
+.care-layout { display:grid; grid-template-columns:1fr; gap:20px; margin-top:24px; }
+.care-layout.has-chat { grid-template-columns:minmax(230px,.8fr) minmax(0,1.5fr); }
+.care-groups { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr)); gap:16px; align-content:start; }
+.has-chat .care-groups { grid-template-columns:1fr; }
+.care-group h2 { font-size:20px; margin:10px 0; }
+.care-group p { font-size:13px; line-height:1.6; overflow-wrap:anywhere; }
+.care-group.selected { border-color:var(--accent); box-shadow:0 0 0 1px var(--accent); }
+.care-tags,.care-actions { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+.care-tags span { background:var(--surface-2); border:1px solid var(--line); border-radius:20px; padding:4px 9px; font-size:11px; }
+.care-admin-only { border-top:1px dashed var(--line); padding-top:10px; color:var(--muted); }
+.care-editor { margin:20px 0; }
+.care-editor label,.care-compose label,.care-report label { display:flex; flex-direction:column; gap:7px; margin:12px 0; font-size:13px; }
+.care-editor input,.care-editor select,.care-editor textarea,.care-compose textarea,.care-report select { width:100%; padding:10px; border-radius:8px; border:1px solid var(--line); color:var(--ink); background:var(--surface); box-sizing:border-box; }
+.care-fields { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr)); gap:16px; }
+.care-editor fieldset { margin:16px 0; border:1px solid var(--line); border-radius:8px; }
+.care-leader-picker { max-height:220px; overflow:auto; }
+.care-check { display:flex!important; flex-direction:row!important; align-items:flex-start; gap:10px; margin:14px 0!important; line-height:1.5; font-size:13px; }
+.care-check input { width:auto; margin-top:3px; flex-shrink:0; }
+.care-room { min-width:0; align-self:start; }
+.care-join { font-size:14px; line-height:1.7; }
+.care-identity { border-bottom:1px solid var(--line); padding-bottom:16px; font-size:12px; line-height:1.6; overflow-wrap:anywhere; }
+.care-messages { max-height:520px; overflow:auto; display:flex; flex-direction:column; gap:12px; margin:16px 0; padding:2px; }
+.care-message { padding:14px; border:1px solid var(--line); background:var(--surface-2); border-radius:12px; }
+.care-message.facilitator { background:var(--accent-soft); }
+.care-message header { display:flex; flex-wrap:wrap; align-items:center; gap:6px 12px; font-size:11px; }
+.care-message time { color:var(--muted); }
+.care-message p,.care-report p { white-space:pre-wrap; overflow-wrap:anywhere; font-size:14px; line-height:1.65; }
+.care-moderation { padding:14px; border:1px solid var(--line); border-radius:10px; font-size:12px; }
+.care-moderation-row,.care-report { padding:12px 0; border-bottom:1px solid var(--line); overflow-wrap:anywhere; }
+.care-compose { border-top:1px solid var(--line); padding-top:8px; }
+.care-compose .care-actions { justify-content:space-between; }
+.care-compose small { color:var(--muted); font-size:11px; }
+.care-page button:disabled { opacity:.55; cursor:not-allowed; }
+@media(max-width:1000px) { .care-layout.has-chat { grid-template-columns:1fr; } }
+@media(max-width:600px) { .care-heading h1 { font-size:24px; } .care-notice { padding:14px; } .care-room { padding:14px; } .care-check { flex-wrap:wrap; } }
