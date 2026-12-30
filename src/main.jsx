@@ -3332,6 +3332,7 @@ function ChildrenYouthView({ initialGroup, admin, onToast, onError }) {
     setShowForm(true)
   }
 
+  const [openStoryId, setOpenStoryId] = useState(null)
   const list = records.filter((r) => (r.group_type || 'Children') === dashTab)
   const tabStories = stories.filter((s) => s.nextgen_group === dashTab)
   const studentAccounts = assignmentOptions.members.filter(member => ['Kid', 'Young Person'].includes(member.category))
@@ -3613,9 +3614,29 @@ function NextGenView({ group, onToast, onError }) {
                   ? activity.questions
                   : [{ id: 'response', question: activity.activity_prompt || activity.description || 'What did you learn?', required: true }]
                 const submission = studentSubmissions.find(item => item.activity_id === activity.id && item.child_id === student.id)
+                const isOpen = openStoryId === activity.id
+                if (!isOpen) {
+                  return (
+                    <section className="panel" key={activity.id} style={{ padding: 20, display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
+                      <div>
+                        <span className="eyebrow">{group === 'Youth' ? 'YOUTH STORY' : 'KIDS STORY'}</span>
+                        <h3 style={{ margin: '6px 0 4px' }}>{activity.title}</h3>
+                        {activity.description && <p style={{ margin: 0, fontSize: 13, color: 'var(--muted)' }}>{activity.description}</p>}
+                      </div>
+                      <button type="button" className="primary-button" onClick={() => setOpenStoryId(activity.id)}>
+                        Open →
+                      </button>
+                    </section>
+                  )
+                }
                 return (
                   <section className="panel" key={activity.id} style={{ padding: 20 }}>
-                    <span className="eyebrow">{group === 'Youth' ? 'YOUTH STORY' : 'KIDS STORY'}</span>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+                      <span className="eyebrow">{group === 'Youth' ? 'YOUTH STORY' : 'KIDS STORY'}</span>
+                      <button type="button" className="secondary-button" onClick={() => setOpenStoryId(null)}>
+                        ← Back
+                      </button>
+                    </div>
                     <h2 style={{ margin: '6px 0 14px' }}>{activity.title}</h2>
                     {points.length > 0 && (
                       <ol style={{ margin: '0 0 16px', paddingLeft: 20, lineHeight: 1.7, color: 'var(--ink)' }}>
