@@ -771,7 +771,7 @@ export function MemberApp({ user, theme, onToggleTheme, onSignout }) {
     <div className="member-shell">
       <header className="member-pc-header">
         <div className="member-pc-brand">
-          <span className="netflix-mark">churchOS</span>
+          <span className="netflix-mark">Christian Assemblies</span>
           <small>{user.church}</small>
         </div>
         <nav className="member-pc-nav" aria-label="Member navigation">

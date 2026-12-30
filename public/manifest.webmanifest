@@ -1,7 +1,7 @@
 {
-  "name": "Church OS",
-  "short_name": "Church OS",
-  "description": "Stay connected with your church in Church OS.",
+  "name": "Christian Assemblies",
+  "short_name": "Christian Assemblies",
+  "description": "Stay connected with your church in Christian Assemblies.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

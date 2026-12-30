@@ -138,7 +138,7 @@ function App() {
   useEffect(() => {
     if (!import.meta.env.PROD || !('serviceWorker' in navigator)) return
     navigator.serviceWorker.register('/sw.js').catch((error) => {
-      console.error('Could not register the Church OS service worker.', error)
+      console.error('Could not register the Christian Assemblies service worker.', error)
     })
   }, [])
 
@@ -291,7 +291,7 @@ function App() {
               ? 'Check the address or ask your church for its visitor-page link.'
               : 'We could not load this church website. Please try again later.'}
           </p>
-          <a href="/">Return to Church OS</a>
+          <a href="/">Return to Christian Assemblies</a>
         </main>
       )
     }
@@ -687,7 +687,7 @@ function ProfileView({ user, onToast, onError }) {
   )
 }
 
-function downloadAsWord(title, rows, churchName = 'Church OS') {
+function downloadAsWord(title, rows, churchName = 'Christian Assemblies') {
   const html = exportRowsHtml(title, rows, churchName)
   const blob = new Blob(['\ufeff', html], { type: 'application/msword' })
   const url = URL.createObjectURL(blob)
@@ -698,7 +698,7 @@ function downloadAsWord(title, rows, churchName = 'Church OS') {
   setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 
-function downloadAsPdf(title, rows, churchName = 'Church OS') {
+function downloadAsPdf(title, rows, churchName = 'Christian Assemblies') {
   const html = exportRowsHtml(title, rows, churchName)
   const w = window.open('', '_blank', 'width=900,height=700')
   if (!w) return

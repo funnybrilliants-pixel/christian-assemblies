@@ -51,10 +51,10 @@ export function PwaInstallButton() {
     <>
       <button type="button" className="pwa-install secondary-button" onClick={install}>
         <Download size={16} />
-        Install Church OS
+        Install Christian Assemblies
       </button>
       {showInstructions && (
-        <div className="pwa-install-hint" role="dialog" aria-label="Install Church OS">
+        <div className="pwa-install-hint" role="dialog" aria-label="Install Christian Assemblies">
           <button type="button" className="icon-button" aria-label="Close install instructions"
             onClick={() => setShowInstructions(false)}><X size={16} /></button>
           {isAppleMobile

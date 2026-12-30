@@ -702,7 +702,7 @@ export function MemberLoginModal({ onClose, onSaved, onError }) {
 
   const copyCreds = () => {
     if (!created) return
-    const text = `Church OS Member Login\nURL: ${window.location.origin}\nPhone: ${created.phone}\nTemporary Password: ${created.password}\nCategory: ${created.category}`
+    const text = `Christian Assemblies Member Login\nURL: ${window.location.origin}\nPhone: ${created.phone}\nTemporary Password: ${created.password}\nCategory: ${created.category}`
     navigator.clipboard?.writeText(text)
   }
 

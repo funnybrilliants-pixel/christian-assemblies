@@ -1,6 +1,6 @@
 export const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
 
-export function exportRowsHtml(title, rows, churchName = 'Church OS') {
+export function exportRowsHtml(title, rows, churchName = 'Christian Assemblies') {
   const th = ['Title / Name', 'Status', 'Details', 'Updated']
   const trs = rows
     .map((r, i) => {

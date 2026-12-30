@@ -70,7 +70,7 @@ export function VisitorHome({ name, hp, onJoin, onSignIn, theme, onToggleTheme }
           {visitorButton}
         </section>
       </main>
-      <footer>{name}<a href="/">Church OS <ArrowUpRight size={15}/></a></footer>
+      <footer>{name}<a href="/">Christian Assemblies <ArrowUpRight size={15}/></a></footer>
     </div>
   )
 }

@@ -25,7 +25,7 @@ function WelcomeArt() {
   const [index, setIndex] = useState(0)
   const story = stories[index]
   return (
-    <aside className="welcome-art" aria-label="About Church OS" aria-roledescription="carousel">
+    <aside className="welcome-art" aria-label="About Christian Assemblies" aria-roledescription="carousel">
       <img key={story.image} className={`story-art ${story.image}`} fetchPriority="high" src={`/art/${story.image}.webp`} alt="" />
       <Brand />
       <div className="story-caption" aria-live="polite">
@@ -90,9 +90,9 @@ export function Auth({ adminPortal, platformPortal, initialVisitorMode, churchSl
   const visitorPage = !adminPortal && !platformPortal && Boolean(churchSlug)
   const [heading, intro, action] = {
     signin: platformPortal
-      ? ['Platform sign in', 'Access the Church OS administration console.', 'Sign in']
-      : ['Welcome back', `Sign in to your ${churchName || 'Church OS'} workspace.`, 'Sign in'],
-    register: ['Create workspace', 'Set up Church OS for your church.', 'Create workspace'],
+      ? ['Platform sign in', 'Access the Christian Assemblies administration console.', 'Sign in']
+      : ['Welcome back', `Sign in to your ${churchName || 'Christian Assemblies'} workspace.`, 'Sign in'],
+    register: ['Create workspace', 'Set up Christian Assemblies for your church.', 'Create workspace'],
     visitor: ['Join as a visitor', churchName ? `Introduce yourself to the team at ${churchName}.` : 'Share your details with the church welcome team.', 'Join our fellowship'],
     recovery: ['Forgot password?', 'Contact your church administrator to reset your password. Email recovery is unavailable.'],
     success: ['You’re on the list', `Thank you, ${v.name}. Your details have been shared with ${churchName || 'the church team'}.`]
@@ -204,7 +204,7 @@ export function Auth({ adminPortal, platformPortal, initialVisitorMode, churchSl
               <a href="/admin"><ArrowLeft size={16}/> Church workspace sign in</a>
             ) : signIn || register ? (
               <>
-                {register ? 'Already have an account?' : 'New to Church OS?'}{' '}
+                {register ? 'Already have an account?' : 'New to Christian Assemblies?'}{' '}
                 <button type="button" className="text-button" disabled={busy} onClick={() => changeMode(register ? 'signin' : 'register')}>
                   {register ? 'Sign in' : 'Create workspace'}{!register && <ArrowUpRight size={15} />}
                 </button>
