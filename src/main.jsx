@@ -3617,29 +3617,14 @@ function NextGenView({ group, onToast, onError }) {
                   <section className="panel" key={activity.id} style={{ padding: 20 }}>
                     <span className="eyebrow">{group === 'Youth' ? 'YOUTH STORY' : 'KIDS STORY'}</span>
                     <h2 style={{ margin: '6px 0 14px' }}>{activity.title}</h2>
-                    {points.length > 0 && !storyComplete && (
-                      <div style={{ padding: 18, borderRadius: 12, background: 'var(--surface-2)', marginBottom: 14 }}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, marginBottom: 10 }}>
-                          <strong>Story panel {position + 1} of {points.length}</strong>
-                          <span style={{ color: 'var(--muted)' }}>{Math.round(((position + 1) / points.length) * 100)}%</span>
-                        </div>
-                        <p style={{ margin: '0 0 14px', color: 'var(--ink)' }}>{points[position]}</p>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10 }}>
-                          <button type="button" className="secondary-button" disabled={position === 0}
-                            onClick={() => setStoryPosition(current => ({ ...current, [activity.id]: Math.max(0, position - 1) }))}>
-                            Previous
-                          </button>
-                          <button type="button" className="primary-button"
-                            onClick={() => setStoryPosition(current => ({ ...current, [activity.id]: Math.min(points.length, position + 1) }))}>
-                            {position === points.length - 1 ? 'Complete story' : 'Next panel'}
-                          </button>
-                        </div>
-                      </div>
+                    {points.length > 0 && (
+                      <ol style={{ margin: '0 0 16px', paddingLeft: 20, lineHeight: 1.7, color: 'var(--ink)' }}>
+                        {points.map((pt, idx) => (
+                          <li key={idx}>{pt}</li>
+                        ))}
+                      </ol>
                     )}
-                    {points.length > 0 && storyComplete && (
-                      <p role="status" style={{ color: 'var(--success)', fontWeight: 600 }}>Story complete — now do the activity.</p>
-                    )}
-                    {storyComplete && (
+                    {(
                       submission ? (
                         <div style={{ padding: 14, borderRadius: 10, background: 'var(--surface-2)' }}>
                           <strong>Activity submitted · {submission.status}</strong>
