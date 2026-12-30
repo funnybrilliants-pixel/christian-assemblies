@@ -61,7 +61,7 @@ const DEFAULT_HOMEPAGE = {
   headline: '',
   subtitle: 'Gather with us for worship, prayer, and a community that walks with you in faith.',
   verse: '“For where two or three gather in my name, there am I with them.” — Matthew 18:20',
-  visitorButton: 'Join Us as a Visitor →',
+  visitorButton: 'Join Us Free →',
   memberButton: 'Member Sign In',
   heroBgUrl: '',
   sundayLabel: 'SUNDAY WORSHIP',

@@ -249,7 +249,7 @@ export function Overview({ user, stats, announcements, verse, navigate, onQuickA
     <div className="overview">
       <section className="greeting">
         <span className="eyebrow"><CalendarDays size={15} />{new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}</span>
-        <h1>Welcome, <em>{user.name.trim().split(/\s+/)[0]}</em></h1>
+        <h1>Welcome, <em>{user.name.trim().split(/\s+/)[0] === 'Visitor' ? 'Believer' : user.name.trim().split(/\s+/)[0]}</em></h1>
         <blockquote>{quote}<cite>{reference}</cite></blockquote>
       </section>
       {admin && (
