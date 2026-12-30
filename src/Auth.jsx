@@ -203,7 +203,7 @@ export function Auth({ adminPortal, platformPortal, initialVisitorMode, churchSl
                     })
                     const d = await r.json()
                     if (!r.ok) throw Error(d.error || 'Could not send code')
-                    const enteredCode = window.prompt(`Verification code: ${d.code}\n\nEnter the 6-digit code to reset your password:`)
+                    const enteredCode = window.prompt('Check your email inbox and enter the 6-digit verification code:')
                     if (!enteredCode) return
                     const nextPass = window.prompt('Enter your new password (min 8 characters):')
                     if (!nextPass) return
