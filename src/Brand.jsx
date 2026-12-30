@@ -5,7 +5,7 @@ export function Brand({ name }) {
   return (
     <div className="wordmark">
       <img width="42" height="46" src="/church.svg" alt="" />
-      <strong>{name || <>Church <span>OS</span></>}</strong>
+      <strong>{name || <>Christian <span>Assemblies</span></>}</strong>
     </div>
   )
 }
