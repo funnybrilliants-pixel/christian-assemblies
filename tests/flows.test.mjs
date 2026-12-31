@@ -179,7 +179,10 @@ test('kids and youth: family visibility, assigned teacher replies and 10-panel s
  assert.equal((await ok('/nextgen/submissions?group=Children',{token:teacherOne.token})).submissions[0].canReply,true)
  assert.equal((await request(`/nextgen/submissions/${submission.id}/reply`,{token:teacherTwo.token,method:'POST',body:{reply:'Keep going!'}})).status,404)
  await ok(`/nextgen/submissions/${submission.id}/reply`,{token:teacherOne.token,method:'POST',body:{reply:'Wonderful work!'}})
- assert.equal((await ok('/nextgen/submissions?group=Children',{token:parentOne.token})).submissions[0].teacher_reply,'Wonderful work!')
+ const reviewedSubmission=(await ok('/nextgen/submissions?group=Children',{token:parentOne.token})).submissions[0]
+ assert.equal(reviewedSubmission.teacher_reply,'Wonderful work!')
+ assert.ok(reviewedSubmission.reviewed_at)
+ assert.deepEqual(reviewedSubmission.questions,[{question:'What did you learn?',answer:'I learned to be brave.'}])
  assert.equal((await request(`/activities/${story.id}/submissions`,{token:parentOne.token,method:'POST',body:{answers:{response:'Parent response'}}})).status,403)
 })
 test('member: private prayers cannot be edited by another member',async()=>{

@@ -1,28 +1,44 @@
 import React, { useEffect, useState } from 'react'
 import { Download, X } from 'lucide-react'
 
+let deferredInstallPrompt = null
+let appInstalled = false
+const installStateListeners = new Set()
+
+const notifyInstallState = () => {
+  installStateListeners.forEach(listener => listener(deferredInstallPrompt, appInstalled))
+}
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('beforeinstallprompt', event => {
+    event.preventDefault()
+    deferredInstallPrompt = event
+    notifyInstallState()
+  })
+  window.addEventListener('appinstalled', () => {
+    appInstalled = true
+    deferredInstallPrompt = null
+    notifyInstallState()
+  })
+}
+
 const isInstalled = () =>
   window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true
 
 export function PwaInstallButton() {
-  const [installPrompt, setInstallPrompt] = useState(null)
+  const [installPrompt, setInstallPrompt] = useState(deferredInstallPrompt)
   const [installed, setInstalled] = useState(isInstalled)
   const [showInstructions, setShowInstructions] = useState(false)
 
   useEffect(() => {
-    const handleInstallPrompt = (event) => {
-      event.preventDefault()
-      setInstallPrompt(event)
+    const handleInstallState = (prompt, alreadyInstalled) => {
+      setInstallPrompt(prompt)
+      if (alreadyInstalled) setInstalled(true)
     }
-    const handleInstalled = () => {
-      setInstalled(true)
-      setInstallPrompt(null)
-    }
-    window.addEventListener('beforeinstallprompt', handleInstallPrompt)
-    window.addEventListener('appinstalled', handleInstalled)
+    installStateListeners.add(handleInstallState)
+    handleInstallState(deferredInstallPrompt, appInstalled || isInstalled())
     return () => {
-      window.removeEventListener('beforeinstallprompt', handleInstallPrompt)
-      window.removeEventListener('appinstalled', handleInstalled)
+      installStateListeners.delete(handleInstallState)
     }
   }, [])
 
@@ -34,7 +50,9 @@ export function PwaInstallButton() {
       return
     }
     const prompt = installPrompt
+    deferredInstallPrompt = null
     setInstallPrompt(null)
+    notifyInstallState()
     try {
       await prompt.prompt()
       const choice = await prompt.userChoice

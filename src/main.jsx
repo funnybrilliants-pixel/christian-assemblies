@@ -8,11 +8,12 @@ import { ActivitiesView, MemberLoginModal } from './Activities'
 import { MuseumView } from './Museum'
 import { CareSupport } from './CareSupport'
 import { PlatformAdminView } from './PlatformAdmin'
-import { exportRowsHtml } from './report.js'
+import { exportLearningJournalHtml, exportRowsHtml } from './report.js'
 import { Workspace, Overview, pageInfo, Initials } from './Workspace'
-import { FileDown, FileText, KeyRound, Moon, Pencil, Plus, Search, Sun, Trash2, X } from 'lucide-react'
+import { BookOpen, CalendarDays, CheckCircle2, Clock3, FileDown, FileText, KeyRound, MessageCircle, Moon, Pencil, Plus, Search, Sun, Trash2, X } from 'lucide-react'
 import { Auth } from './Auth'
 import { VisitorHome } from './VisitorHome'
+import { PwaInstallButton } from './PwaInstallButton'
 import '@fontsource-variable/dm-sans'
 import '@fontsource-variable/source-serif-4/standard.css'
 import '@fontsource-variable/source-serif-4/standard-italic.css'
@@ -445,6 +446,7 @@ function App() {
             <NextGenView
               key={active}
               group={active === 'youth' ? 'Youth' : 'Children'}
+              churchName={user.church}
               onToast={setToast}
               onError={setError}
             />
@@ -485,6 +487,13 @@ function App() {
                     <Moon size={17} /> Midnight &amp; gold
                   </button>
                 </div>
+              </div>
+              <div style={{ marginTop: 20, paddingTop: 16, borderTop: '1px solid var(--line)' }}>
+                <h2 style={{ margin: '0 0 6px' }}>Install app</h2>
+                <p style={{ margin: '0 0 12px' }}>
+                  Add Christian Assemblies to this device for quick access.
+                </p>
+                <PwaInstallButton />
               </div>
               {isAdminRole(user.role) && (
                 <HomepageEditor onToast={setToast} onError={setError} />
@@ -706,6 +715,51 @@ function downloadAsPdf(title, rows, churchName = 'Christian Assemblies') {
   w.document.close()
   w.focus()
   setTimeout(() => w.print(), 300)
+}
+
+function downloadLearningJournal(entries, group, childName, churchName, format, onError) {
+  const title = group === 'Youth' ? 'Youth' : 'Kids'
+  const html = exportLearningJournalHtml(title, childName, entries, churchName)
+  if (format === 'word') {
+    const blob = new Blob(['\ufeff', html], { type: 'application/msword' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `${title.toLowerCase()}-${childName.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-learning-journal.doc`
+    a.click()
+    setTimeout(() => URL.revokeObjectURL(url), 1000)
+    return
+  }
+  const w = window.open('', '_blank', 'width=1000,height=750')
+  if (!w) {
+    onError('Allow pop-ups to print or save your learning journal as a PDF.')
+    return
+  }
+  w.document.write(html)
+  w.document.close()
+  w.focus()
+  setTimeout(() => w.print(), 300)
+}
+
+function formatNextGenDate(value) {
+  if (!value) return ''
+  const date = new Date(value)
+  return Number.isNaN(date.getTime()) ? '' : date.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })
+}
+
+function nextGenDateKey(value) {
+  if (!value) return ''
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return ''
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
+}
+
+function nextGenSubmissionLabel(submission) {
+  if (submission.teacher_reply) return 'Reply received'
+  if (submission.status === 'Approved' || submission.status === 'Rejected' || submission.reviewed_at) {
+    return submission.status === 'Rejected' ? 'Try again' : 'Checked'
+  }
+  return 'Submitted'
 }
 
 function Records({ collection, title, churchName, records, admin, onRefresh, onError, userId, onAdd, onCreateMemberLogin, onEdit, onDelete, onConvertVisitor }) {
@@ -3501,15 +3555,17 @@ function ChildrenYouthView({ initialGroup, admin, onToast, onError }) {
   )
 }
 
-function NextGenView({ group, onToast, onError }) {
+function NextGenView({ group, churchName, onToast, onError }) {
   const [activities, setActivities] = useState([])
   const [children, setChildren] = useState([])
   const [submissions, setSubmissions] = useState([])
   const [completedActivityIds, setCompletedActivityIds] = useState([])
-  const [openStoryId, setOpenStoryId] = useState(null)
-  const [storyPosition, setStoryPosition] = useState({})
   const [answers, setAnswers] = useState({})
   const [replies, setReplies] = useState({})
+  const [journalStatus, setJournalStatus] = useState('All')
+  const [journalFrom, setJournalFrom] = useState('')
+  const [journalTo, setJournalTo] = useState('')
+  const [dashboardTab, setDashboardTab] = useState('activities')
   const [busy, setBusy] = useState('')
   const [loading, setLoading] = useState(true)
 
@@ -3541,26 +3597,37 @@ function NextGenView({ group, onToast, onError }) {
   const teacherChildren = children.filter(child => child.canReply)
   const studentSubmissions = submissions.filter(submission => submission.canSubmit)
   const teacherSubmissions = submissions.filter(submission => submission.canReply)
+  const journalHistory = student
+    ? studentSubmissions.filter(submission => submission.child_id === student.id).sort((a, b) => new Date(b.submitted_at) - new Date(a.submitted_at))
+    : []
+  const journalEntries = journalHistory.filter(submission => {
+    const submittedDate = nextGenDateKey(submission.submitted_at)
+    const label = nextGenSubmissionLabel(submission)
+    if (journalFrom && submittedDate < journalFrom) return false
+    if (journalTo && submittedDate > journalTo) return false
+    if (journalStatus === 'Submitted' && label !== 'Submitted') return false
+    if (journalStatus === 'Checked' && !['Checked', 'Reply received'].includes(label)) return false
+    if (journalStatus === 'Replied' && label !== 'Reply received') return false
+    return true
+  })
+  const awaitingReviewCount = journalHistory.filter(submission => nextGenSubmissionLabel(submission) === 'Submitted').length
+  const reviewedCount = journalHistory.filter(submission => nextGenSubmissionLabel(submission) !== 'Submitted').length
+
+  const journalEntryData = submission => ({
+    ...submission,
+    status_label: nextGenSubmissionLabel(submission),
+    submitted_date: formatNextGenDate(submission.submitted_at),
+    reviewed_date: formatNextGenDate(submission.reviewed_at),
+    questions: submission.questions?.length
+      ? submission.questions
+      : Object.entries(submission.answers || {}).map(([question, answer]) => ({ question, answer }))
+  })
 
   const setAnswer = (activityId, questionId, value) => {
     setAnswers(current => ({
       ...current,
       [activityId]: { ...(current[activityId] || {}), [questionId]: value }
     }))
-  }
-
-  const completeStory = async (activity) => {
-    setBusy(activity.id)
-    try {
-      await api(`/nextgen/activities/${activity.id}/complete`, { method: 'POST', body: JSON.stringify({}) })
-      setCompletedActivityIds(current => current.includes(activity.id) ? current : [...current, activity.id])
-      setStoryPosition(current => ({ ...current, [activity.id]: 10 }))
-      onToast('Story completed. Now do the activity.')
-    } catch (error) {
-      onError(error.message)
-    } finally {
-      setBusy('')
-    }
   }
 
   const submit = async (activity) => {
@@ -3572,6 +3639,10 @@ function NextGenView({ group, onToast, onError }) {
     }
     setBusy(activity.id)
     try {
+      if (!completedActivityIds.includes(activity.id)) {
+        await api(`/nextgen/activities/${activity.id}/complete`, { method: 'POST', body: JSON.stringify({}) })
+        setCompletedActivityIds(current => current.includes(activity.id) ? current : [...current, activity.id])
+      }
       await api(`/activities/${activity.id}/submissions`, {
         method: 'POST',
         body: JSON.stringify({ answers: response })
@@ -3613,7 +3684,7 @@ function NextGenView({ group, onToast, onError }) {
         <div>
           <div className="eyebrow">{group === 'Youth' ? 'YOUTH LEARNING' : 'KIDS LEARNING'}</div>
           <h1>{group === 'Youth' ? 'Youth' : 'Kids'}</h1>
-          <p>Read each story panel, complete the activity, and share it with your teacher and family.</p>
+          <p>Read the 10 story points, answer the questions, and submit to your teacher and family.</p>
         </div>
       </div>
 
@@ -3622,92 +3693,182 @@ function NextGenView({ group, onToast, onError }) {
       ) : (
         <>
           {student && (
-            <section style={{ display: 'grid', gap: 16, marginBottom: 24 }}>
-              {activities.map(activity => {
+            <div className="activity-tabs nextgen-dashboard-tabs" role="tablist" aria-label={`${group} dashboard`}>
+              <button type="button" role="tab" aria-selected={dashboardTab === 'activities'} className={dashboardTab === 'activities' ? 'selected' : ''}
+                onClick={() => setDashboardTab('activities')}>
+                Activities{activities.length ? ` (${activities.length})` : ''}
+              </button>
+              <button type="button" role="tab" aria-selected={dashboardTab === 'history'} className={dashboardTab === 'history' ? 'selected' : ''}
+                onClick={() => setDashboardTab('history')}>
+                My History{journalHistory.length ? <b>{journalHistory.length}</b> : ''}
+              </button>
+            </div>
+          )}
+
+          {student && dashboardTab === 'activities' && (
+            <section className="activity-grid nextgen-story-grid" role="tabpanel" aria-label={`${group} stories and activities`}>
+              {activities.map((activity, index) => {
                 const points = Array.isArray(activity.story_points) ? activity.story_points : []
-                const position = storyPosition[activity.id] || 0
                 const questions = activity.questions?.length
                   ? activity.questions
                   : [{ id: 'response', question: activity.activity_prompt || activity.description || 'What did you learn?', required: true }]
                 const submission = studentSubmissions.find(item => item.activity_id === activity.id && item.child_id === student.id)
-                const storyComplete = completedActivityIds.includes(activity.id)
-                const isOpen = openStoryId === activity.id
-                if (!isOpen) {
-                  return (
-                    <section className="panel" key={activity.id} style={{ padding: 20, display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
-                      <div>
-                        <span className="eyebrow">{group === 'Youth' ? 'YOUTH STORY' : 'KIDS STORY'}</span>
-                        <h3 style={{ margin: '6px 0 4px' }}>{activity.title}</h3>
-                        {activity.description && <p style={{ margin: 0, fontSize: 13, color: 'var(--muted)' }}>{activity.description}</p>}
-                      </div>
-                      <button type="button" className="primary-button" onClick={() => setOpenStoryId(activity.id)}>
-                        Open →
-                      </button>
-                    </section>
-                  )
-                }
                 return (
-                  <section className="panel" key={activity.id} style={{ padding: 20 }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
-                      <span className="eyebrow">{group === 'Youth' ? 'YOUTH STORY' : 'KIDS STORY'}</span>
-                      <button type="button" className="secondary-button" onClick={() => setOpenStoryId(null)}>
-                        ← Back
-                      </button>
+                  <article className="activity-card nextgen-story-card" key={activity.id}>
+                    <div className={`activity-art art-${index % 4}`}>
+                      <span>{group === 'Youth' ? 'Youth' : 'Children'}</span>
                     </div>
-                    <h2 style={{ margin: '6px 0 14px' }}>{activity.title}</h2>
-                    {points.length > 0 && !storyComplete && (
-                      <div style={{ padding: 18, borderRadius: 12, background: 'var(--surface-2)', marginBottom: 14 }}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, marginBottom: 10 }}>
-                          <strong>Story panel {Math.min(position + 1, points.length)} of {points.length}</strong>
-                          <span style={{ color: 'var(--muted)' }}>{Math.round((Math.min(position + 1, points.length) / points.length) * 100)}%</span>
-                        </div>
-                        <p style={{ margin: '0 0 14px', color: 'var(--ink)' }}>{points[position]}</p>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10 }}>
-                          <button type="button" className="secondary-button" disabled={position === 0}
-                            onClick={() => setStoryPosition(current => ({ ...current, [activity.id]: Math.max(0, position - 1) }))}>
-                            Previous
-                          </button>
-                          {position === points.length - 1 ? (
-                            <button type="button" className="primary-button" disabled={busy === activity.id} onClick={() => completeStory(activity)}>
-                              {busy === activity.id ? 'Saving…' : 'Complete story'}
-                            </button>
-                          ) : (
-                            <button type="button" className="primary-button"
-                              onClick={() => setStoryPosition(current => ({ ...current, [activity.id]: position + 1 }))}>
-                              Next panel
-                            </button>
-                          )}
-                        </div>
+                    <div className="activity-card-body">
+                      <div className="activity-card-meta">
+                        <span>{points.length || 10} story points</span>
+                        <span>{submission ? nextGenSubmissionLabel(submission) : 'Ready to begin'}</span>
                       </div>
-                    )}
-                    {storyComplete && points.length > 0 && (
-                      <p role="status" style={{ color: 'var(--success)', fontWeight: 600 }}>Story complete — now do the activity.</p>
-                    )}
-                    {storyComplete && (
-                      submission ? (
-                        <div style={{ padding: 14, borderRadius: 10, background: 'var(--surface-2)' }}>
-                          <strong>Activity submitted · {submission.status}</strong>
-                          {submission.teacher_reply && <p style={{ margin: '8px 0 0' }}><b>Teacher reply:</b> {submission.teacher_reply}</p>}
-                        </div>
-                      ) : (
-                        <div style={{ display: 'grid', gap: 10 }}>
-                          {questions.map(question => (
-                            <label key={question.id}>
-                              {question.question}
-                              <textarea rows={3} value={answers[activity.id]?.[question.id] || ''}
-                                onChange={event => setAnswer(activity.id, question.id, event.target.value)} />
-                            </label>
-                          ))}
-                          <button type="button" className="primary-button" disabled={busy === activity.id} onClick={() => submit(activity)}>
-                            {busy === activity.id ? 'Submitting…' : 'Submit activity'}
-                          </button>
-                        </div>
-                      )
-                    )}
-                  </section>
+                      <h3>{activity.title}</h3>
+                      {activity.description && <p className="nextgen-story-description">{activity.description}</p>}
+                      <ol className="nextgen-story-points">
+                        {points.map((point, pointIndex) => <li key={pointIndex}>{point}</li>)}
+                      </ol>
+                      <div className="nextgen-story-activity">
+                        <h4>Activity &amp; reflection</h4>
+                        {submission ? (
+                          <div className="nextgen-submission-summary">
+                            <strong>{nextGenSubmissionLabel(submission)}</strong>
+                            <span>Submitted {formatNextGenDate(submission.submitted_at)}</span>
+                            {submission.reviewed_at && <span>Checked {formatNextGenDate(submission.reviewed_at)}</span>}
+                            {submission.teacher_reply && <p><b>Teacher reply:</b> {submission.teacher_reply}</p>}
+                          </div>
+                        ) : (
+                          <div className="nextgen-story-fields">
+                            {questions.map(question => (
+                              <label key={question.id}>
+                                {question.question}
+                                <textarea rows={3} required={question.required} value={answers[activity.id]?.[question.id] || ''}
+                                  onChange={event => setAnswer(activity.id, question.id, event.target.value)} />
+                              </label>
+                            ))}
+                            <button type="button" className="primary-button" disabled={busy === activity.id} onClick={() => submit(activity)}>
+                              {busy === activity.id ? 'Submitting…' : 'Submit activity'}
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </article>
                 )
               })}
               {!activities.length && <div className="empty-card"><h3>No {group.toLowerCase()} activities yet</h3><p>Your church’s stories and activities will appear here.</p></div>}
+            </section>
+          )}
+
+          {student && dashboardTab === 'history' && (
+            <section className="nextgen-journal panel" aria-labelledby="nextgen-journal-title">
+              <div className="nextgen-journal-heading">
+                <div>
+                  <span className="eyebrow"><CalendarDays size={14}/> YOUR LEARNING JOURNAL</span>
+                  <h2 id="nextgen-journal-title">Stories you’ve completed</h2>
+                  <p>Keep your answers, teacher check-ins, and encouragement together as a record of your growth.</p>
+                </div>
+                {journalHistory.length > 0 && (
+                  <div className="nextgen-journal-downloads">
+                    <button type="button" className="secondary-button" disabled={!journalEntries.length}
+                      onClick={() => downloadLearningJournal(journalEntries.map(journalEntryData), group, student.title, churchName, 'pdf', onError)}>
+                      <FileDown size={16}/> Save PDF
+                    </button>
+                    <button type="button" className="secondary-button" disabled={!journalEntries.length}
+                      onClick={() => downloadLearningJournal(journalEntries.map(journalEntryData), group, student.title, churchName, 'word', onError)}>
+                      <FileText size={16}/> Download Word
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              {journalHistory.length > 0 && (
+                <>
+                  <div className="nextgen-journal-metrics">
+                    <div><span>Total memories</span><strong>{journalHistory.length}</strong></div>
+                    <div><span>Waiting for teacher</span><strong>{awaitingReviewCount}</strong></div>
+                    <div><span>Checked or replied</span><strong>{reviewedCount}</strong></div>
+                  </div>
+                  <div className="nextgen-journal-filters">
+                    <label>
+                      From
+                      <input type="date" aria-label="Journal start date" value={journalFrom} onChange={event => setJournalFrom(event.target.value)} />
+                    </label>
+                    <label>
+                      To
+                      <input type="date" aria-label="Journal end date" value={journalTo} onChange={event => setJournalTo(event.target.value)} />
+                    </label>
+                    <label>
+                      Teacher status
+                      <select aria-label="Journal teacher status" value={journalStatus} onChange={event => setJournalStatus(event.target.value)}>
+                        <option value="All">All statuses</option>
+                        <option value="Submitted">Submitted</option>
+                        <option value="Checked">Checked</option>
+                        <option value="Replied">Reply received</option>
+                      </select>
+                    </label>
+                    {(journalFrom || journalTo || journalStatus !== 'All') && (
+                      <button type="button" className="text-button" onClick={() => {
+                        setJournalFrom('')
+                        setJournalTo('')
+                        setJournalStatus('All')
+                      }}>
+                        <X size={14}/> Clear filters
+                      </button>
+                    )}
+                    <span className="nextgen-journal-result-count">{journalEntries.length} of {journalHistory.length} shown · exports use current filters</span>
+                  </div>
+                  {journalEntries.length ? (
+                    <div className="nextgen-journal-list">
+                      {journalEntries.map(submission => {
+                        const entry = journalEntryData(submission)
+                        const statusClass = entry.status_label === 'Submitted' ? 'waiting' : entry.status_label === 'Try again' ? 'retry' : 'reviewed'
+                        return (
+                          <article className="nextgen-journal-entry" key={submission.id}>
+                            <div className="nextgen-journal-entry-head">
+                              <div>
+                                <span className="nextgen-journal-entry-type"><BookOpen size={14}/> {group === 'Youth' ? 'YOUTH STORY' : 'KIDS STORY'}</span>
+                                <h3>{submission.activity_title}</h3>
+                              </div>
+                              <span className={`nextgen-journal-status ${statusClass}`}>
+                                {statusClass === 'waiting' ? <Clock3 size={14}/> : <CheckCircle2 size={14}/>}
+                                {entry.status_label}
+                              </span>
+                            </div>
+                            <div className="nextgen-journal-dates">
+                              <span><CalendarDays size={14}/> Submitted {entry.submitted_date}</span>
+                              {submission.reviewed_at && <span><CheckCircle2 size={14}/> Checked {entry.reviewed_date}</span>}
+                            </div>
+                            <div className="nextgen-journal-answers">
+                              {entry.questions.map((item, index) => (
+                                <div key={`${submission.id}-${index}`}>
+                                  <strong>{item.question}</strong>
+                                  <p>{item.answer || 'No answer recorded'}</p>
+                                </div>
+                              ))}
+                            </div>
+                            {submission.teacher_reply && (
+                              <div className="nextgen-journal-reply">
+                                <MessageCircle size={17}/>
+                                <div><strong>A note from your teacher</strong><p>{submission.teacher_reply}</p></div>
+                              </div>
+                            )}
+                          </article>
+                        )
+                      })}
+                    </div>
+                  ) : (
+                    <div className="nextgen-journal-empty"><h3>No memories match those filters</h3><p>Clear or adjust the date and teacher-status filters to see more of your journal.</p></div>
+                  )}
+                </>
+              )}
+              {!journalHistory.length && (
+                <div className="nextgen-journal-empty">
+                  <div className="nextgen-journal-empty-icon"><BookOpen size={22}/></div>
+                  <h3>Your journal starts with your first submission</h3>
+                  <p>After you submit a story activity, your answer, submission date, teacher check, and reply will be saved here.</p>
+                </div>
+              )}
             </section>
           )}
 
@@ -3734,7 +3895,7 @@ function NextGenView({ group, onToast, onError }) {
                             <span>{activity.title}</span>
                             <span>
                               {submission
-                                ? `${submission.status} · ${Object.values(submission.answers).join(' · ')}${submission.teacher_reply ? ` · Teacher: ${submission.teacher_reply}` : ''}`
+                                ? `${nextGenSubmissionLabel(submission)} · Submitted ${formatNextGenDate(submission.submitted_at)}${submission.reviewed_at ? ` · Checked ${formatNextGenDate(submission.reviewed_at)}` : ''} · ${Object.values(submission.answers).join(' · ')}${submission.teacher_reply ? ` · Teacher: ${submission.teacher_reply}` : ''}`
                                 : 'Not submitted yet'}
                             </span>
                           </div>
@@ -3755,6 +3916,10 @@ function NextGenView({ group, onToast, onError }) {
                 {teacherSubmissions.map(submission => (
                   <div key={submission.id} style={{ padding: 14, border: '1px solid var(--line)', borderRadius: 10 }}>
                     <strong>{submission.child_title} · {submission.activity_title}</strong>
+                    <small style={{ display: 'block', marginTop: 5, color: 'var(--muted)' }}>
+                      Submitted {formatNextGenDate(submission.submitted_at)}
+                      {submission.reviewed_at ? ` · Checked ${formatNextGenDate(submission.reviewed_at)}` : ''}
+                    </small>
                     <p style={{ whiteSpace: 'pre-wrap' }}>{Object.values(submission.answers).join('\n')}</p>
                     <label>
                       Reply to child and family
