@@ -41,7 +41,7 @@ export function registerCare(app, { db, auth, activityAdmin, audit, now }) {
     db.prepare('INSERT INTO care_participants VALUES (?,?,?,?,?)').run(room.id,user.id,alias,status,now())
     return {alias,status}
   }
-  const canRead = (room,user) => isLeader(room,user)||participant(room,user)?.status==='Active'
+  const canRead = (room,user) => activityAdmin(user)||isLeader(room,user)||participant(room,user)?.status==='Active'
   const authorized = (req,res,next) => {
     if (!activityAdmin(req.user)&&req.user.role!=='Church Member') return res.status(403).json({error:'Care groups are available to church members and administrators.'})
     next()
