@@ -3287,9 +3287,7 @@ function MinistriesView({ admin, onToast, onError }) {
                 <p style={{ color: 'var(--muted)', fontSize: 13 }}>No weekly sermon notes added yet.</p>
               )}
             </div>
-              </section>
-            </div>
-          </div>
+          </section>
         )}
       </div>
     </>
