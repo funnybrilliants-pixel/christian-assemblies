@@ -875,6 +875,33 @@ function Records({ collection, title, churchName, records, admin, onRefresh, onE
                               .join(' · ')}
                           </small>
                         )}
+                        {collection === 'prayer_requests' && (
+                          <div style={{ marginTop: 8 }}>
+                            {(r.replies || []).map((rep) => (
+                              <div key={rep.id} style={{ fontSize: 12, padding: '4px 8px', marginBottom: 4, borderRadius: 6, background: 'var(--surface-2)' }}>
+                                <b>{rep.sender}:</b> {rep.text}
+                              </div>
+                            ))}
+                            <form
+                              style={{ display: 'flex', gap: 6, marginTop: 4 }}
+                              onSubmit={async (e) => {
+                                e.preventDefault()
+                                const inp = e.currentTarget.elements.reply
+                                const text = inp.value.trim()
+                                if (!text) return
+                                await api(`/prayer-requests/${r.id}/replies`, {
+                                  method: 'POST',
+                                  body: JSON.stringify({ reply: text })
+                                })
+                                inp.value = ''
+                                window.location.reload()
+                              }}
+                            >
+                              <input name="reply" placeholder="Encourage (e.g. Don't worry, God is with you)..." style={{ flex: 1, fontSize: 12, padding: '5px 8px' }} />
+                              <button type="submit" className="secondary-button" style={{ fontSize: 12, padding: '5px 10px' }}>Reply</button>
+                            </form>
+                          </div>
+                        )}
                       </div>
                     </div>
                   </td>
