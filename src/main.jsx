@@ -2648,7 +2648,33 @@ function GroupsChatView({ user, admin, onToast, onError }) {
                   {(activeGroup.members || []).map((m) => m.title).join(', ') || 'All church members'}
                 </small>
               </div>
-              <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+              <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+                <button
+                  type="button"
+                  className="secondary-button"
+                  onClick={() =>
+                    window.open(
+                      `https://meet.jit.si/ChristianAssemblies-${activeGroup.id}`,
+                      '_blank',
+                      'noopener,noreferrer'
+                    )
+                  }
+                >
+                  📹 Video Call
+                </button>
+                <button
+                  type="button"
+                  className="secondary-button"
+                  onClick={() =>
+                    window.open(
+                      `https://meet.jit.si/ChristianAssemblies-${activeGroup.id}#config.startWithVideoMuted=true`,
+                      '_blank',
+                      'noopener,noreferrer'
+                    )
+                  }
+                >
+                  🎧 Audio Call
+                </button>
                 {(activeGroup.messages || []).length > 0 && (
                   <>
                     <button
