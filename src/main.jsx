@@ -2584,9 +2584,49 @@ function GroupsChatView({ user, admin, onToast, onError }) {
                   {(activeGroup.members || []).map((m) => m.title).join(', ') || 'All church members'}
                 </small>
               </div>
-              <button type="button" className="secondary-button" onClick={() => setActiveGroup(null)}>
-                Close
-              </button>
+              <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                {(activeGroup.messages || []).length > 0 && (
+                  <>
+                    <button
+                      type="button"
+                      className="secondary-button"
+                      onClick={() =>
+                        downloadAsPdf(
+                          `${activeGroup.title} — Messages`,
+                          (activeGroup.messages || []).map((m) => ({
+                            title: m.sender,
+                            status: m.role || 'Member',
+                            description: m.text,
+                            updated_at: m.created_at
+                          }))
+                        )
+                      }
+                    >
+                      Download PDF
+                    </button>
+                    <button
+                      type="button"
+                      className="secondary-button"
+                      onClick={() =>
+                        downloadAsWord(
+                          `${activeGroup.title} — Messages`,
+                          (activeGroup.messages || []).map((m) => ({
+                            title: m.sender,
+                            status: m.role || 'Member',
+                            description: m.text,
+                            updated_at: m.created_at
+                          }))
+                        )
+                      }
+                    >
+                      Download Word
+                    </button>
+                  </>
+                )}
+                <button type="button" className="secondary-button" onClick={() => setActiveGroup(null)}>
+                  Close
+                </button>
+              </div>
             </div>
             <div style={{ maxHeight: 360, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 10, padding: '6px 0' }}>
               {(activeGroup.messages || []).length ? (
