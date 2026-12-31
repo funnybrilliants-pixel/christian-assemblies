@@ -64,7 +64,7 @@ export function CareSupport({ user, onToast, onError }) {
           <div className="care-actions"><button className="secondary-button" onClick={()=>choose(g)}>{g.canRead?'Open group conversation':'View group'}</button>{admin&&<button className="text-button" onClick={()=>setEditor({...g,leaderIds:g.leaders.map(l=>l.id)})}>Manage group</button>}</div>
         </article>)}
       </section>
-      {selected&&<section className="panel care-room" aria-label="Selected care group">
+      {selected&&<div className="modal-backdrop"><div className="modal" style={{ width: 'min(760px, 95vw)', maxHeight: '90vh', overflowY: 'auto' }}><section className="panel care-room" aria-label="Selected care group" style={{ border: 0, padding: 0 }}>
         <div className="care-heading"><div><span className="eyebrow">{selected.topic}</span><h2>{selected.title}</h2></div><button className="secondary-button" onClick={()=>setSelectedId(null)}>Close conversation</button></div>
         {selected.canRead?<CareChat key={selected.id} group={selected} onError={onError} onToast={onToast} onLeave={()=>action(()=>api(`/care/groups/${selected.id}/leave`,{method:'POST'}),'You left the group')}/>:<div className="care-join">
           {selected.membership==='Pending'?<p role="status">Your join request is waiting for a facilitator. You will appear under a pseudonym. This page checks for approval automatically.</p>:selected.membership==='Blocked'?<p>Your access to this group is restricted. Contact your care coordinator for support.</p>:admin?<p>Administrators manage group settings, but cannot read conversations just because they are admins. Assign responsible member facilitators using Manage group.</p>:selected.status!=='Active'||!selected.leaderCount?<p>This group is paused. Please check back or contact your care coordinator.</p>:<form onSubmit={e=>{e.preventDefault();action(()=>api(`/care/groups/${selected.id}/join`,{method:'POST',body:JSON.stringify({consent,adult:true})}),'Join request sent')}}>
@@ -75,7 +75,7 @@ export function CareSupport({ user, onToast, onError }) {
           </form>}
           {selected.membership==='Pending'&&<button className="secondary-button" disabled={busy} onClick={()=>action(()=>api(`/care/groups/${selected.id}/leave`,{method:'POST'}),'Request withdrawn')}>Withdraw request</button>}
         </div>}
-      </section>}
+      </section></div></div>}
     </div>}
   </div>
 }
