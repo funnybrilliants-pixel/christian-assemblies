@@ -498,6 +498,9 @@ function App() {
               {isAdminRole(user.role) && (
                 <HomepageEditor onToast={setToast} onError={setError} />
               )}
+              {['Church Owner', 'Senior Pastor', 'Church Administrator'].includes(user.role) && (
+                <ControlLoginsEditor onToast={setToast} onError={setError} />
+              )}
             </section>
           )}
 
@@ -1204,6 +1207,67 @@ function RecordForm({ collection, initial, onClose, onSave }) {
         </div>
       </form>
     </ModalLayer>
+  )
+}
+
+function ControlLoginsEditor({ onToast, onError }) {
+  const [name, setName] = useState('')
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [role, setRole] = useState('Controller 1')
+  const [busy, setBusy] = useState(false)
+
+  const submit = async (e) => {
+    e.preventDefault()
+    setBusy(true)
+    try {
+      await api('/control-logins', {
+        method: 'POST',
+        body: JSON.stringify({ name, email, password, role })
+      })
+      setName('')
+      setEmail('')
+      setPassword('')
+      onToast(`${role} login created`)
+    } catch (err) {
+      onError(err.message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <form onSubmit={submit} style={{ marginTop: 28, paddingTop: 24, borderTop: '1px solid var(--line)' }}>
+      <h2 style={{ margin: '0 0 6px' }}>Control Logins (Max 3)</h2>
+      <p style={{ margin: '0 0 14px', color: 'var(--muted)', fontSize: 14 }}>
+        Create up to 3 special logins: <b>Controller 1</b>, <b>Controller 2</b> (all work, no workspace settings), and <b>Attendance Taker</b> (attendance only).
+      </p>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 12, marginBottom: 14 }}>
+        <label>
+          Role
+          <select value={role} onChange={(e) => setRole(e.target.value)}>
+            <option value="Controller 1">Controller 1</option>
+            <option value="Controller 2">Controller 2</option>
+            <option value="Attendance Taker">Attendance Taker (Attendance only)</option>
+          </select>
+        </label>
+        <label>
+          Name
+          <input required value={name} onChange={(e) => setName(e.target.value)} />
+        </label>
+        <label>
+          Email or Phone
+          <input required value={email} onChange={(e) => setEmail(e.target.value)} />
+        </label>
+        <label>
+          Password (min 8 chars)
+          <input required type="password" minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} />
+        </label>
+      </div>
+      <button className="primary-button" disabled={busy}>
+        {busy ? 'Creating…' : 'Create control login'}
+      </button>
+    </form>
   )
 }
 
