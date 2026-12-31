@@ -2574,7 +2574,9 @@ function GroupsChatView({ user, admin, onToast, onError }) {
         </div>
 
         {activeGroup && (
-          <section className="panel" style={{ padding: 20, borderRadius: 14, display: 'flex', flexDirection: 'column', gap: 12 }}>
+          <div className="modal-backdrop">
+            <div className="modal" style={{ width: 'min(720px, 95vw)', maxHeight: '90vh', overflowY: 'auto' }}>
+              <section style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid var(--line)', paddingBottom: 10 }}>
               <div>
                 <h3 style={{ margin: 0 }}>{activeGroup.title}</h3>
@@ -2625,7 +2627,9 @@ function GroupsChatView({ user, admin, onToast, onError }) {
                 Send
               </button>
             </form>
-          </section>
+              </section>
+            </div>
+          </div>
         )}
       </div>
     </>
@@ -3283,7 +3287,9 @@ function MinistriesView({ admin, onToast, onError }) {
                 <p style={{ color: 'var(--muted)', fontSize: 13 }}>No weekly sermon notes added yet.</p>
               )}
             </div>
-          </section>
+              </section>
+            </div>
+          </div>
         )}
       </div>
     </>
