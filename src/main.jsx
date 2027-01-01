@@ -2924,8 +2924,10 @@ function PastoralCareView({ churchName, onToast, onError }) {
     'July', 'August', 'September', 'October', 'November', 'December'
   ]
   const [month, setMonth] = useState(MONTHS[new Date().getMonth()])
+  const [careTab, setCareTab] = useState('All')
   const [families, setFamilies] = useState([])
   const [members, setMembers] = useState([])
+  const [kidsYouth, setKidsYouth] = useState([])
   const [visits, setVisits] = useState([])
   const [interviewTarget, setInterviewTarget] = useState(null)
   const [growth, setGrowth] = useState('')
@@ -2937,13 +2939,15 @@ function PastoralCareView({ churchName, onToast, onError }) {
 
   const load = async () => {
     try {
-      const [f, m, v] = await Promise.all([
+      const [f, m, ky, v] = await Promise.all([
         api('/records/families'),
         api('/records/members'),
+        api('/records/children'),
         api('/records/pastoral_care')
       ])
       setFamilies(f.records || [])
       setMembers(m.records || [])
+      setKidsYouth(ky.records || [])
       setVisits(v.records || [])
     } catch (e) {
       onError(e.message)
@@ -3029,6 +3033,20 @@ function PastoralCareView({ churchName, onToast, onError }) {
           </p>
         </div>
         <div className="module-actions">
+          <button
+            type="button"
+            className={careTab === 'All' ? 'primary-button' : 'secondary-button'}
+            onClick={() => setCareTab('All')}
+          >
+            All (Families &amp; Members)
+          </button>
+          <button
+            type="button"
+            className={careTab === 'KidsYouth' ? 'primary-button' : 'secondary-button'}
+            onClick={() => setCareTab('KidsYouth')}
+          >
+            Kids &amp; Youth
+          </button>
           <select
             value={month}
             onChange={(e) => setMonth(e.target.value)}
